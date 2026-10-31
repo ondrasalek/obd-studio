@@ -1,0 +1,66 @@
+name: OBDStudio
+options:
+  bundleIdPrefix: dev.obdstudio
+  deploymentTarget:
+    macOS: "26.0"
+  xcodeVersion: "27.1"
+  developmentLanguage: en
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.3.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Local builds are signed ad hoc; set DEVELOPMENT_TEAM before distributing.
+    CODE_SIGN_STYLE: Automatic
+    CODE_SIGN_IDENTITY: "-"
+    ENABLE_HARDENED_RUNTIME: YES
+packages:
+  # Shared protocol library (serial port, hex) — lives in the obd2 repository.
+  OBDKit:
+    path: ../../obd2/macos/OBDKit
+targets:
+  OBDStudio:
+    type: application
+    platform: macOS
+    sources:
+      - path: OBDStudio
+      # Versioned profile manifests, the same files the Tauri build embeds.
+      - path: ../src-tauri/src/vehicle/profile_manifests
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: OBDKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.obdstudio.native
+        PRODUCT_NAME: OBDStudio
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: OBD Studio
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools
+        # Not sandboxed: it opens the adapter's /dev/cu.* serial device.
+        ENABLE_APP_SANDBOX: NO
+        CODE_SIGN_ENTITLEMENTS: OBDStudio/OBDStudio.entitlements
+  OBDStudioTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: OBDStudioTests
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: dev.obdstudio.native.tests
+    dependencies:
+      - target: OBDStudio
+schemes:
+  OBDStudio:
+    build:
+      targets:
+        OBDStudio: all
+        OBDStudioTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - OBDStudioTests
